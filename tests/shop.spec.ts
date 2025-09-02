@@ -1,22 +1,22 @@
 import 'mocha';
 import { expect } from 'chai';
-import MockAdapter from 'axios-mock-adapter';
-import axios from 'axios';
 
 import { YooCheckout } from '../lib/core/yoo-checkout.core';
 import { Me } from '../lib/models';
 import { getShopInfoResponse } from './test.data';
 import { apiUrl } from '../lib/core';
+import { FetchMock } from './fetch-mock';
 
 const instance = new YooCheckout({ shopId: 'your_shop_id', secretKey: 'your_secret_key', token: 'token' });
 const mockHost = `${apiUrl}/me`;
 
 describe('Test Me(Shop) functionality', () => {
     describe('Tests for get information about shop', () => {
-        let mockHttp: MockAdapter;
+        let mockHttp: FetchMock;
 
         before(() => {
-            mockHttp = new MockAdapter(axios);
+            mockHttp = new FetchMock()
+            mockHttp.setup();
             mockHttp.onGet(mockHost).reply(200, getShopInfoResponse);
         });
 

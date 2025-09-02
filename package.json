@@ -38,9 +38,8 @@
     "devDependencies": {
         "@types/chai": "^4.2.14",
         "@types/mocha": "^8.2.0",
-        "@types/node": "^14.14.22",
+        "@types/node": "^18.19.123",
         "@types/uuid": "^8.3.0",
-        "axios-mock-adapter": "^1.19.0",
         "chai": "^4.2.0",
         "fs-extra": "^9.0.1",
         "mocha": "^11.7.2",
@@ -50,8 +49,6 @@
         "typescript": "^5.9.2"
     },
     "dependencies": {
-        "@types/axios": "^0.14.0",
-        "axios": "^1.11.0",
         "uuid": "^8.3.2"
     },
     "bugs": {
