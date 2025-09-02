@@ -1,8 +1,6 @@
 import 'mocha';
 import { expect } from 'chai';
-import MockAdapter from 'axios-mock-adapter';
 import { v4 as uuid } from 'uuid';
-import axios from 'axios';
 
 import { YooCheckout } from '../lib/core/yoo-checkout.core';
 import { WebHook, webhookFactory } from '../lib/models';
@@ -13,16 +11,18 @@ import {
 } from './test.data';
 import { IWebHookList } from '../lib/types';
 import { apiUrl } from '../lib/core';
+import { FetchMock } from './fetch-mock';
 
 const instance = new YooCheckout({ shopId: 'your_shop_id', secretKey: 'your_secret_key', token: 'token' });
 const mockHost = `${apiUrl}/webhooks`;
 
 describe('Test Webhook functionality', () => {
     describe('Tests for creating webhook', () => {
-        let mockHttp: MockAdapter;
+        let mockHttp: FetchMock;
 
         before(() => {
-            mockHttp = new MockAdapter(axios);
+            mockHttp = new FetchMock();
+            mockHttp.setup();
             mockHttp.onPost(mockHost, createWebHookData).reply(200, createWebHookResponse);
         });
 
@@ -46,9 +46,10 @@ describe('Test Webhook functionality', () => {
     });
 
     describe('Tests for get webhook list', () => {
-        let mockHttp: MockAdapter;
+        let mockHttp: FetchMock;
         before(() => {
-            mockHttp = new MockAdapter(axios);
+            mockHttp = new FetchMock();
+            mockHttp.setup();
             mockHttp.onGet(mockHost).reply(200, getWebhookListResponse);
         });
 

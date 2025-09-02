@@ -1,8 +1,6 @@
 import 'mocha';
 import { expect } from 'chai';
-import MockAdapter from 'axios-mock-adapter';
 import { v4 as uuid } from 'uuid';
-import axios from 'axios';
 
 import { YooCheckout } from '../lib/core/yoo-checkout.core';
 import { Payment, paymentFactory } from '../lib/models';
@@ -16,16 +14,18 @@ import {
 } from './test.data';
 import { IPaymentList } from '../lib/types';
 import { apiUrl } from '../lib/core';
+import { FetchMock } from './fetch-mock';
 
 const instance = new YooCheckout({ shopId: 'your_shop_id', secretKey: 'your_secret_key' });
 const mockHost = `${apiUrl}/payments`;
 
 describe('Test Payment functionality', () => {
     describe('Tests for creating payment', () => {
-        let mockHttp: MockAdapter;
+        let mockHttp: FetchMock;
 
         before(() => {
-            mockHttp = new MockAdapter(axios);
+            mockHttp = new FetchMock();
+            mockHttp.setup();
             mockHttp.onPost(mockHost, createPaymentData).reply(200, createPaymentResponse);
         });
 
@@ -49,10 +49,11 @@ describe('Test Payment functionality', () => {
     });
 
     describe('Tests for get information about payment', () => {
-        let mockHttp: MockAdapter;
+        let mockHttp: FetchMock;
         let id = uuid();
         before(() => {
-            mockHttp = new MockAdapter(axios);
+            mockHttp = new FetchMock();
+            mockHttp.setup();
             mockHttp.onGet(`${mockHost}/${id}`).reply(200, getPaymentResponse);
         });
 
@@ -76,10 +77,11 @@ describe('Test Payment functionality', () => {
     });
 
     describe('Tests for payment confirm', () => {
-        let mockHttp: MockAdapter;
+        let mockHttp: FetchMock;
         let id = uuid();
         before(() => {
-            mockHttp = new MockAdapter(axios);
+            mockHttp = new FetchMock();
+            mockHttp.setup();
             mockHttp.onPost(`${mockHost}/${id}/capture`).reply(200, capturePaymentResponse);
         });
 
@@ -104,10 +106,11 @@ describe('Test Payment functionality', () => {
     });
 
     describe('Tests for cancel payment', () => {
-        let mockHttp: MockAdapter;
+        let mockHttp: FetchMock;
         let id = uuid();
         before(() => {
-            mockHttp = new MockAdapter(axios);
+            mockHttp = new FetchMock();
+            mockHttp.setup();
             mockHttp.onPost(`${mockHost}/${id}/cancel`).reply(200, cancelPaymentResponse);
         });
 
@@ -132,9 +135,10 @@ describe('Test Payment functionality', () => {
     });
 
     describe('Tests for get payment list', () => {
-        let mockHttp: MockAdapter;
+        let mockHttp: FetchMock;
         before(() => {
-            mockHttp = new MockAdapter(axios);
+            mockHttp = new FetchMock();
+            mockHttp.setup();
             mockHttp.onGet(mockHost).reply(200, getPaymentListResponse);
         });
 

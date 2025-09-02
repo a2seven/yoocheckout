@@ -1,4 +1,3 @@
-import axios from 'axios';
 import { v4 as uuid } from 'uuid';
 import {
     errorFactory,
@@ -31,6 +30,16 @@ import {
 } from '../types';
 import { apiUrl, DEFAULT } from '.';
 
+interface RequestOptions {
+    auth?: {
+        username: string;
+        password: string;
+    };
+    headers?: Record<string, string>;
+}
+
+type Method = 'GET' | 'POST' | 'DELETE' | 'PUT';
+
 export class YooCheckout {
     public readonly shopId: string;
     public readonly secretKey: string;
@@ -61,12 +70,52 @@ export class YooCheckout {
         return queryString === '?' ? '' : queryString;
     }
 
-    private normalizeFilter(filters: any) {
-        if(!Boolean(filters)) {
+    private normalizeFilter(filters: IGetPaymentList | IGetRefundList | IGetReceiptList | undefined): IGetPaymentList | IGetRefundList | IGetReceiptList {
+        if (!Boolean(filters)) {
             return {};
         }
 
-        return {...filters};
+        return { ...filters };
+    }
+
+    private async request<T = any, R = any>(method: Method, url: string, options: RequestOptions = {}, data?: R): Promise<T> {
+        const headers: Record<string, string> = {
+            'Content-Type': 'application/json',
+            ...options.headers
+        };
+
+        if (options.auth) {
+            const credentials = btoa(`${options.auth.username}:${options.auth.password}`);
+            headers['Authorization'] = `Basic ${credentials}`;
+        }
+
+        const requestOptions: RequestInit = {
+            method,
+            headers,
+        };
+
+        if (data && method === 'POST') {
+            requestOptions.body = JSON.stringify(data);
+        }
+
+        const response = await fetch(url, requestOptions);
+
+        if (!response.ok) {
+            const errorData = await response.json().catch(() => ({}));
+            throw {
+                response: {
+                    status: response.status,
+                    statusText: response.statusText,
+                    data: errorData
+                }
+            };
+        }
+
+        if (method === 'DELETE') {
+            return {} as T;
+        }
+
+        return await response.json() as T;
     }
 
     /**
@@ -86,7 +135,7 @@ export class YooCheckout {
     public async createPayment(payload: ICreatePayment, idempotenceKey: string = uuid()): Promise<Payment> {
         try {
             const options = { auth: this.authData(), headers: { 'Idempotence-Key': idempotenceKey } };
-            const { data } = await axios.post(`${this.root}/payments`, payload, options);
+            const data = await this.request<any>('POST', `${this.root}/payments`, options, payload);
             return paymentFactory(data);
         } catch (error) {
             throw errorFactory(error);
@@ -103,7 +152,7 @@ export class YooCheckout {
     public async getPayment(paymentId: string): Promise<Payment> {
         try {
             const options = { auth: this.authData() };
-            const { data } = await axios.get(`${this.root}/payments/${paymentId}`, options);
+            const data = await this.request('GET', `${this.root}/payments/${paymentId}`, options);
             return paymentFactory(data);
         } catch (error) {
             throw errorFactory(error);
@@ -127,7 +176,7 @@ export class YooCheckout {
     public async capturePayment(paymentId: string, payload: ICapturePayment, idempotenceKey: string = uuid()): Promise<Payment> {
         try {
             const options = { auth: this.authData(), headers: { 'Idempotence-Key': idempotenceKey } };
-            const { data } = await axios.post(`${this.root}/payments/${paymentId}/capture`, payload, options);
+            const data = await this.request('POST', `${this.root}/payments/${paymentId}/capture`, options, payload);
             return paymentFactory(data);
         } catch (error) {
             throw errorFactory(error);
@@ -146,7 +195,7 @@ export class YooCheckout {
     public async cancelPayment(paymentId: string, idempotenceKey: string = uuid()): Promise<Payment> {
         try {
             const options = { auth: this.authData(), headers: { 'Idempotence-Key': idempotenceKey } };
-            const { data } = await axios.post(`${this.root}/payments/${paymentId}/cancel`, {}, options);
+            const data = await this.request('POST', `${this.root}/payments/${paymentId}/cancel`, options, {});
             return paymentFactory(data);
         } catch (error) {
             throw errorFactory(error);
@@ -168,8 +217,8 @@ export class YooCheckout {
         const f = this.normalizeFilter(filters);
         try {
             const options = { auth: this.authData() };
-            const { data } = await axios.get(`${this.root}/payments${this.buildQuery(f)}`, options);
-            data.items = data.items.map((i: any) => paymentFactory(i));
+            const data = await this.request<IPaymentList>('GET', `${this.root}/payments${this.buildQuery(f)}`, options);
+            data.items = data.items?.map((item: any) => paymentFactory(item)) || [];
             return data;
         } catch (error) {
             throw errorFactory(error);
@@ -192,7 +241,7 @@ export class YooCheckout {
     public async createRefund(payload: ICreateRefund, idempotenceKey: string = uuid()): Promise<Refund> {
         try {
             const options = { auth: this.authData(), headers: { 'Idempotence-Key': idempotenceKey } };
-            const { data } = await axios.post(`${this.root}/refunds`, payload, options);
+            const data = await this.request('POST', `${this.root}/refunds`, options, payload);
             return refundFactory(data);
         } catch (error) {
             throw errorFactory(error);
@@ -209,7 +258,7 @@ export class YooCheckout {
     public async getRefund(refundId: string): Promise<Refund> {
         try {
             const options = { auth: this.authData() };
-            const { data } = await axios.get(`${this.root}/refunds/${refundId}`, options);
+            const data = await this.request('GET', `${this.root}/refunds/${refundId}`, options);
             return refundFactory(data);
         } catch (error) {
             throw errorFactory(error);
@@ -231,8 +280,8 @@ export class YooCheckout {
         const f = this.normalizeFilter(filters);
         try {
             const options = { auth: this.authData() };
-            const { data } = await axios.get(`${this.root}/refunds${this.buildQuery(f)}`, options);
-            data.items = data.items.map((i: any) => paymentFactory(i));
+            const data = await this.request<IRefundList>('GET', `${this.root}/refunds${this.buildQuery(f)}`, options);
+            data.items = data.items?.map((item: any) => refundFactory(item)) || [];
             return data;
         } catch (error) {
             throw errorFactory(error);
@@ -259,7 +308,7 @@ export class YooCheckout {
     public async createReceipt(payload: ICreateReceipt, idempotenceKey: string = uuid()): Promise<Receipt> {
         try {
             const options = { auth: this.authData(), headers: { 'Idempotence-Key': idempotenceKey } };
-            const { data } = await axios.post(`${this.root}/receipts`, payload, options);
+            const data = await this.request('POST', `${this.root}/receipts`, options, payload);
             return receiptFactory(data);
         } catch (error) {
             throw errorFactory(error);
@@ -276,7 +325,7 @@ export class YooCheckout {
     public async getReceipt(receiptId: string): Promise<Receipt> {
         try {
             const options = { auth: this.authData() };
-            const { data } = await axios.get(`${this.root}/receipts/${receiptId}`, options);
+            const data = await this.request('GET', `${this.root}/receipts/${receiptId}`, options);
             return receiptFactory(data);
         } catch (error) {
             throw errorFactory(error);
@@ -298,8 +347,8 @@ export class YooCheckout {
         const f = this.normalizeFilter(filters);
         try {
             const options = { auth: this.authData() };
-            const { data } = await axios.get(`${this.root}/receipts${this.buildQuery(f)}`, options);
-            data.items = data.items.map((i: any) => receiptFactory(i));
+            const data = await this.request<IReceiptList>('GET', `${this.root}/receipts${this.buildQuery(f)}`, options);
+            data.items = data.items?.map((item: any) => receiptFactory(item)) || [];
             return data;
         } catch (error) {
             throw errorFactory(error);
@@ -331,10 +380,10 @@ export class YooCheckout {
                 });
             }
             const options = { headers: { 'Idempotence-Key': idempotenceKey, 'Authorization': `Bearer ${this.options.token}` } };
-            const { data } = await axios.post(`${this.root}/webhooks`, payload, options);
+            const data = await this.request('POST', `${this.root}/webhooks`, options, payload);
             return webhookFactory(data);
         } catch (error) {
-            if(error instanceof ErrorResponse) {
+            if (error instanceof ErrorResponse) {
                 throw error;
             }
             throw errorFactory(error);
@@ -359,11 +408,11 @@ export class YooCheckout {
                 });
             }
             const options = { headers: { 'Authorization': `Bearer ${this.options.token}` } };
-            const { data } = await axios.get(`${this.root}/webhooks`, options);
-            data.items = data.items.map((i: any) => webhookFactory(i));
+            const data = await this.request<IWebHookList>('GET', `${this.root}/webhooks`, options);
+            data.items = data.items?.map((item: any) => webhookFactory(item)) || [];
             return data;
         } catch (error) {
-            if(error instanceof ErrorResponse) {
+            if (error instanceof ErrorResponse) {
                 throw error;
             }
             throw errorFactory(error);
@@ -390,10 +439,10 @@ export class YooCheckout {
                 });
             }
             const options = { headers: { 'Authorization': `Bearer ${this.options.token}` } };
-            await axios.delete(`${this.root}/webhooks/${id}`, options);
+            await this.request<{}>('DELETE', `${this.root}/webhooks/${id}`, options);
             return {};
         } catch (error) {
-            if(error instanceof ErrorResponse) {
+            if (error instanceof ErrorResponse) {
                 throw error;
             }
             throw errorFactory(error);
@@ -417,10 +466,10 @@ export class YooCheckout {
                 });
             }
             const options = { headers: { 'Authorization': `Bearer ${this.options.token}` } };
-            const { data } = await axios.get(`${this.root}/me`, options);
+            const data = await this.request('GET', `${this.root}/me`, options);
             return meFactory(data);
         } catch (error) {
-            if(error instanceof ErrorResponse) {
+            if (error instanceof ErrorResponse) {
                 throw error;
             }
             throw errorFactory(error);

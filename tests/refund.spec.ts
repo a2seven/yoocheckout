@@ -1,8 +1,6 @@
 import 'mocha';
 import { expect } from 'chai';
-import MockAdapter from 'axios-mock-adapter';
 import { v4 as uuid } from 'uuid';
-import axios from 'axios';
 
 import { YooCheckout } from '../lib/core/yoo-checkout.core';
 import { Refund, refundFactory } from '../lib/models';
@@ -13,16 +11,18 @@ import {
 } from './test.data';
 import { IRefundList } from '../lib/types';
 import { apiUrl } from '../lib/core';
+import { FetchMock } from './fetch-mock';
 
 const instance = new YooCheckout({ shopId: 'your_shop_id', secretKey: 'your_secret_key' });
 const mockHost = `${apiUrl}/refunds`;
 
 describe('Test Refund functionality', () => {
     describe('Tests for creating refund', () => {
-        let mockHttp: MockAdapter;
+        let mockHttp: FetchMock;
 
         before(() => {
-            mockHttp = new MockAdapter(axios);
+            mockHttp = new FetchMock();
+            mockHttp.setup();
             mockHttp.onPost(mockHost, createRefundData).reply(200, createAndGetRefundResponse);
         });
 
@@ -47,10 +47,12 @@ describe('Test Refund functionality', () => {
     });
 
     describe('Tests for get information about refund', () => {
-        let mockHttp: MockAdapter;
+        let mockHttp: FetchMock;
         let id = uuid();
         before(() => {
-            mockHttp = new MockAdapter(axios);
+            mockHttp = new FetchMock();
+            mockHttp.setup();
+mockHttp.setup();
             mockHttp.onGet(`${mockHost}/${id}`).reply(200, createAndGetRefundResponse);
         });
 
@@ -73,9 +75,11 @@ describe('Test Refund functionality', () => {
     });
 
     describe('Tests for get refund list', () => {
-        let mockHttp: MockAdapter;
+        let mockHttp: FetchMock;
         before(() => {
-            mockHttp = new MockAdapter(axios);
+            mockHttp = new FetchMock();
+            mockHttp.setup();
+mockHttp.setup();
             mockHttp.onGet(mockHost).reply(200, getRefundListResponse);
         });
 
